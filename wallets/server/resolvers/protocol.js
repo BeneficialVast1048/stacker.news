@@ -246,7 +246,7 @@ export async function removeWalletProtocol (parent, { id }, { me, models, tx }) 
   return await (tx ? transaction(tx) : models.$transaction(transaction))
 }
 
-async function walletLogs (parent, { protocolId, payInId, cursor, debug }, { me, models }) {
+async function walletLogs (parent, { protocolId, walletId, payInId, cursor }, { me, models }) {
   if (!me) throw new GqlAuthenticationError()
 
   const decodedCursor = decodeCursor(cursor)
@@ -255,11 +255,23 @@ async function walletLogs (parent, { protocolId, payInId, cursor, debug }, { me,
     createdAt: {
       lt: decodedCursor.time
     },
-    level: debug ? 'DEBUG' : { not: 'DEBUG' }
+    level: { not: 'DEBUG' }
   }
 
   if (protocolId !== undefined) {
     where.protocolId = protocolId
+  }
+  if (walletId !== undefined) {
+    const walletIdNumber = Number(walletId)
+    if (!Number.isSafeInteger(walletIdNumber) || walletIdNumber <= 0) {
+      throw new GqlInputError('invalid wallet id')
+    }
+    where.protocol = {
+      walletId: walletIdNumber,
+      wallet: {
+        userId: me.id
+      }
+    }
   }
   if (payInId !== undefined) {
     where.payInId = payInId
@@ -358,9 +370,6 @@ async function addWalletLog (parent, { protocolId, level, message, timestamp, pa
     case 'ERROR':
       await logger.error(message, { createdAt: timestamp, updateStatus })
       break
-    case 'DEBUG':
-      await logger.debug(message, { createdAt: timestamp, updateStatus })
-      break
     default:
       throw new GqlInputError('invalid log level')
   }
@@ -368,14 +377,13 @@ async function addWalletLog (parent, { protocolId, level, message, timestamp, pa
   return true
 }
 
-async function deleteWalletLogs (parent, { protocolId, debug }, { me, models }) {
+async function deleteWalletLogs (parent, { protocolId }, { me, models }) {
   if (!me) throw new GqlAuthenticationError()
 
   await models.walletLog.deleteMany({
     where: {
       userId: me.id,
-      protocolId,
-      level: debug ? 'DEBUG' : { not: 'DEBUG' }
+      protocolId
     }
   })
 

@@ -8,7 +8,6 @@ import { decodeCursor, LIMIT, nextCursorEncoded } from '@/lib/cursor'
 import { getItem, getItemsById } from './item'
 import { getSub } from './sub'
 import { Prisma } from '@prisma/client'
-import { parsePaymentRequest } from 'ln-service'
 
 function payInResultType (payInType) {
   switch (payInType) {
@@ -33,18 +32,6 @@ function payInResultType (payInType) {
 function isMine (payIn, { me }) {
   const meId = me?.id ?? USER_ID.anon
   return Number(meId) === Number(payIn.userId)
-}
-
-function invoiceDescription (bolt11) {
-  if (!bolt11) {
-    return null
-  }
-
-  try {
-    return parsePaymentRequest({ request: bolt11 }).description ?? null
-  } catch {
-    return null
-  }
 }
 
 async function hydratePayInItems (payIns, { me, models }) {
@@ -85,15 +72,42 @@ export async function getPayIn (parent, { id }, { me, models }) {
 export default {
   Query: {
     payIn: getPayIn,
-    satistics: async (parent, { cursor }, { models, me }) => {
+    satistics: async (parent, { cursor, walletId }, { models, me }) => {
       if (!me) {
         throw new GqlAuthenticationError()
       }
       const userId = me.id
+      const walletIdNumber = walletId != null ? Number(walletId) : null
+      if (walletIdNumber !== null && (!Number.isSafeInteger(walletIdNumber) || walletIdNumber <= 0)) {
+        throw new GqlInputError('invalid wallet id')
+      }
       const decodedCursor = decodeCursor(cursor)
       const offset = decodedCursor.offset
       const limit = LIMIT
-
+      const walletSendFilter = walletIdNumber !== null
+        ? Prisma.sql`
+            AND EXISTS (
+              SELECT 1
+              FROM "PayInBolt11"
+              JOIN "WalletProtocol" ON "WalletProtocol"."id" = "PayInBolt11"."protocolId"
+              JOIN "Wallet" ON "Wallet"."id" = "WalletProtocol"."walletId"
+              WHERE "PayInBolt11"."payInId" = "PayIn"."id"
+              AND "WalletProtocol"."walletId" = ${walletIdNumber}
+              AND "Wallet"."userId" = ${userId}
+            )`
+        : Prisma.empty
+      const walletReceiveFilter = walletIdNumber !== null
+        ? Prisma.sql`
+            AND EXISTS (
+              SELECT 1
+              FROM "PayOutBolt11"
+              JOIN "WalletProtocol" ON "WalletProtocol"."id" = "PayOutBolt11"."protocolId"
+              JOIN "Wallet" ON "Wallet"."id" = "WalletProtocol"."walletId"
+              WHERE "PayOutBolt11"."payInId" = "PayIn"."id"
+              AND "WalletProtocol"."walletId" = ${walletIdNumber}
+              AND "Wallet"."userId" = ${userId}
+            )`
+        : Prisma.empty
       // why we need the union:
       // if we are paying in, we want a row for that when it's created, regardless of whether it's succeeded, pending, or failed
       //    that's because payInCustodialTokens are created when the payIn is created
@@ -111,6 +125,7 @@ export default {
             AND "PayIn"."mcost" > 0
             AND "PayIn"."payInType" NOT IN ('PROXY_PAYMENT')
             AND "PayIn"."created_at" <= ${decodedCursor.time}
+            ${walletSendFilter}
             ORDER BY "sortTime" DESC
             LIMIT ${limit + offset}
           )
@@ -121,6 +136,7 @@ export default {
             WHERE "PayIn"."benefactorId" IS NULL
             AND "PayIn"."mcost" > 0
             AND "PayIn"."payInStateChangedAt" <= ${decodedCursor.time}
+            ${walletReceiveFilter}
             AND (
               EXISTS (
                 SELECT 1
@@ -357,14 +373,6 @@ export default {
         return null
       }
       return payInBolt11.preimage
-    },
-    description: (payInBolt11) => {
-      return invoiceDescription(payInBolt11.bolt11)
-    }
-  },
-  PayOutBolt11: {
-    description: (payOutBolt11) => {
-      return invoiceDescription(payOutBolt11.bolt11)
     }
   },
   PayOutCustodialToken: {
