@@ -154,6 +154,7 @@ const typeDefs = gql`
 
     # delete
     deleteWallet(id: ID!): Boolean
+    removeWalletProtocol(id: ID!): Boolean
 
     # crypto
     updateWalletEncryption(keyHash: String!, wallets: [WalletEncryptionUpdate!]!): Boolean

@@ -41,6 +41,7 @@ export const resolvers = {
       }, [])
     ),
     addWalletLog,
+    removeWalletProtocol,
     deleteWalletLogs
   }
 }

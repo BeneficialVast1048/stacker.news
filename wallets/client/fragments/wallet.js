@@ -207,6 +207,11 @@ export const DELETE_WALLET = gql`
     deleteWallet(id: $id)
   }`
 
+export const REMOVE_WALLET_PROTOCOL = gql`
+  mutation removeWalletProtocol($id: ID!) {
+    removeWalletProtocol(id: $id)
+  }`
+
 export const DISABLE_PASSPHRASE_EXPORT = gql`
   mutation DisablePassphraseExport {
     disablePassphraseExport

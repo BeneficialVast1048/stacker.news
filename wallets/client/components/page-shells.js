@@ -117,6 +117,8 @@ export function WalletRouteGateShell ({ children, errorTitle, loadingMessage }) 
   return children
 }
 
+export const WalletRouteGate = WalletRouteGateShell
+
 export function WalletKeyStorageUnavailableShell () {
   const insecureContext = typeof window !== 'undefined' && window.isSecureContext === false
   return (
