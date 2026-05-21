@@ -104,6 +104,25 @@ export function protocolAvailable ({ name, send }) {
   return true
 }
 
+export function satsBalance (amount, currency = 'BTC') {
+  if (amount == null || amount === '') return null
+
+  amount = Number(amount)
+  return Number.isFinite(amount) ? { amount, currency } : null
+}
+
+export function orderedSendProtocols (wallet) {
+  const configuredSendProtocols = wallet.protocols.filter(protocol => protocol.send && protocol.enabled)
+  const configuredByName = new Map(configuredSendProtocols.map(protocol => [protocol.name, protocol]))
+  const templateOrderedProtocols = (wallet.template?.protocols || [])
+    .filter(protocol => protocol.send)
+    .map(protocol => configuredByName.get(protocol.name))
+    .filter(Boolean)
+  const remainingProtocols = configuredSendProtocols
+    .filter(protocol => !templateOrderedProtocols.some(ordered => ordered.id === protocol.id))
+  return [...templateOrderedProtocols, ...remainingProtocols]
+}
+
 export function isEncryptedField (protocol, key) {
   const fields = protocolFields(protocol)
   return fields.find(field => field.name === key && field.encrypt)
