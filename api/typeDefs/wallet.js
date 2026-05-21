@@ -8,11 +8,12 @@ const typeDefs = gql`
     connectAddress: String!
     wallets: [WalletOrTemplate!]!
     walletSettings: WalletSettings!
-    walletLogs(protocolId: Int, payInId: Int, cursor: String, debug: Boolean): WalletLogs!
+    walletLogs(protocolId: Int, walletId: ID, payInId: Int, cursor: String): WalletLogs!
   }
 
   extend type Mutation {
     createWithdrawl(invoice: String!, maxFee: Int!): PayIn!
+    createWalletInvoice(walletId: ID!, amount: Int!, description: String): WalletExternalInvoice!
     sendToLnAddr(addr: String!, amount: Int!, maxFee: Int!, comment: String, identifier: Boolean, name: String, email: String): PayIn!
     dropBolt11(hash: String!): Boolean
     buyCredits(credits: Int!, sendProtocolId: Int): PayIn!
@@ -168,7 +169,7 @@ const typeDefs = gql`
 
     # logs
     addWalletLog(protocolId: Int, level: WalletLogLevel!, message: String!, timestamp: Date!, payInId: Int, updateStatus: Boolean): Boolean
-    deleteWalletLogs(protocolId: Int, debug: Boolean): Boolean
+    deleteWalletLogs(protocolId: Int): Boolean
   }
 
   union WalletOrTemplate = Wallet | WalletTemplate
@@ -185,7 +186,6 @@ const typeDefs = gql`
     INFO
     WARNING
     ERROR
-    DEBUG
   }
 
   type Wallet {
@@ -218,6 +218,12 @@ const typeDefs = gql`
     id: ID!
     name: String!
     send: Boolean!
+  }
+
+  type WalletExternalInvoice {
+    bolt11: String!
+    protocolId: ID!
+    protocolName: String!
   }
 
   union WalletProtocolConfig =

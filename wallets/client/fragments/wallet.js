@@ -212,6 +212,15 @@ export const REMOVE_WALLET_PROTOCOL = gql`
     removeWalletProtocol(id: $id)
   }`
 
+export const CREATE_WALLET_INVOICE = gql`
+  mutation createWalletInvoice($walletId: ID!, $amount: Int!, $description: String) {
+    createWalletInvoice(walletId: $walletId, amount: $amount, description: $description) {
+      bolt11
+      protocolId
+      protocolName
+    }
+  }`
+
 export const DISABLE_PASSPHRASE_EXPORT = gql`
   mutation DisablePassphraseExport {
     disablePassphraseExport
@@ -249,8 +258,8 @@ export const ADD_WALLET_LOG = gql`
 `
 
 export const WALLET_LOGS = gql`
-  query WalletLogs($protocolId: Int, $payInId: Int, $cursor: String, $debug: Boolean) {
-    walletLogs(protocolId: $protocolId, payInId: $payInId, cursor: $cursor, debug: $debug) {
+  query WalletLogs($protocolId: Int, $walletId: ID, $payInId: Int, $cursor: String) {
+    walletLogs(protocolId: $protocolId, walletId: $walletId, payInId: $payInId, cursor: $cursor) {
       entries {
         id
         level
@@ -273,7 +282,7 @@ export const WALLET_LOGS = gql`
 `
 
 export const DELETE_WALLET_LOGS = gql`
-  mutation DeleteWalletLogs($protocolId: Int, $debug: Boolean) {
-    deleteWalletLogs(protocolId: $protocolId, debug: $debug)
+  mutation DeleteWalletLogs($protocolId: Int) {
+    deleteWalletLogs(protocolId: $protocolId)
   }
 `
