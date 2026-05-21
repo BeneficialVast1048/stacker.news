@@ -1,5 +1,7 @@
 import { getGetServerSideProps } from '@/api/ssrApollo'
 import { WalletLoadingShell } from '@/wallets/client/components'
+import { WalletHome } from '@/wallets/client/components/wallet-home'
+import { WALLET_HOME_ROUTES } from '@/wallets/lib/routes'
 import { useRouter } from 'next/router'
 import { useEffect } from 'react'
 
@@ -8,11 +10,21 @@ export const getServerSideProps = getGetServerSideProps({ authRequired: true })
 export default function WalletSelectedPage () {
   const router = useRouter()
   const routeId = Array.isArray(router.query.id) ? router.query.id[0] : router.query.id
+  const id = Number(routeId)
+  const isWalletHomeRoute = WALLET_HOME_ROUTES.has(routeId)
 
   useEffect(() => {
-    if (!router.isReady || !routeId) return
+    if (!router.isReady || Number.isSafeInteger(id) || isWalletHomeRoute) return
     router.replace(`/wallets/${routeId}/configure`)
-  }, [routeId, router])
+  }, [id, isWalletHomeRoute, routeId, router])
 
-  return <WalletLoadingShell />
+  if (!router.isReady) {
+    return <WalletLoadingShell />
+  }
+
+  if (routeId && !Number.isSafeInteger(id) && !isWalletHomeRoute) {
+    return <WalletLoadingShell />
+  }
+
+  return <WalletHome routeWalletId={routeId} />
 }

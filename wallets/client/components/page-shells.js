@@ -1,7 +1,7 @@
 import Moon from '@/svgs/moon-fill.svg'
 import { useMe } from '@/components/me'
 import { useEffect, useState } from 'react'
-import { WalletLayout } from './layout'
+import { WalletShellMain } from './layout'
 import { WalletPassphrasePrompt, WalletPassphraseSetup } from './passphrase'
 import {
   KEY_STORAGE_UNAVAILABLE,
@@ -13,41 +13,41 @@ import {
   useWalletSendReady
 } from '../hooks/global'
 
-export function WalletCenteredPromptShell ({ children }) {
+function CenteredPrompt ({ children }) {
   return (
-    <WalletLayout>
-      <div className='py-5 d-flex flex-column align-items-center justify-content-center flex-grow-1 mx-auto' style={{ maxWidth: '500px' }}>
+    <WalletShellMain>
+      <div className='py-5 px-3 px-md-0 w-100 d-flex flex-column align-items-center justify-content-center flex-grow-1 mx-auto' style={{ maxWidth: '500px' }}>
         {children}
       </div>
-    </WalletLayout>
+    </WalletShellMain>
   )
 }
 
 export function WalletErrorShell ({ title, message }) {
   return (
-    <WalletLayout>
+    <WalletShellMain>
       <div className='py-5 text-center d-flex flex-column align-items-center justify-content-center flex-grow-1'>
         <span className='text-muted fw-bold my-1'>{title}</span>
         <small className='d-block text-muted'>
           {message}
         </small>
       </div>
-    </WalletLayout>
+    </WalletShellMain>
   )
 }
 
 export function WalletLoadingShell ({ message = 'loading wallets' }) {
   return (
-    <WalletLayout>
+    <WalletShellMain mobileTopBar={false}>
       <div className='py-5 text-center d-flex flex-column align-items-center justify-content-center flex-grow-1 text-muted'>
         <Moon className='spin fill-grey' height={28} width={28} />
         <small className='d-block mt-3 text-muted'>{message}</small>
       </div>
-    </WalletLayout>
+    </WalletShellMain>
   )
 }
 
-export function WalletRouteGateShell ({ children, errorTitle, loadingMessage }) {
+export function WalletRouteGate ({ children, errorTitle, loadingMessage, walletsRequired = true }) {
   const { me } = useMe()
   const [justUnlocked, setJustUnlocked] = useState(false)
   const key = useKey()
@@ -69,8 +69,20 @@ export function WalletRouteGateShell ({ children, errorTitle, loadingMessage }) 
     }
   }, [me?.privates?.showPassphrase])
 
+  if (!walletsRequired) {
+    return children
+  }
+
   if (keyError === KEY_STORAGE_UNAVAILABLE) {
-    return <WalletKeyStorageUnavailableShell />
+    const insecureContext = typeof window !== 'undefined' && window.isSecureContext === false
+    return (
+      <WalletErrorShell
+        title='wallets unavailable'
+        message={insecureContext
+          ? 'wallets require a secure (HTTPS) connection on this device'
+          : 'this device does not support storage of cryptographic keys via IndexedDB'}
+      />
+    )
   }
 
   if (canRecoverReceiveOnlyPassphrase && !walletsError && !walletSendReady) {
@@ -79,17 +91,17 @@ export function WalletRouteGateShell ({ children, errorTitle, loadingMessage }) 
 
   if (canRecoverReceiveOnlyPassphrase && walletSendReady) {
     return (
-      <WalletCenteredPromptShell>
+      <CenteredPrompt>
         <WalletPassphraseSetup />
-      </WalletCenteredPromptShell>
+      </CenteredPrompt>
     )
   }
 
   if (keyError === WRONG_KEY) {
     return (
-      <WalletCenteredPromptShell>
+      <CenteredPrompt>
         <WalletPassphrasePrompt showCancel={false} onSuccess={() => setJustUnlocked(true)} />
-      </WalletCenteredPromptShell>
+      </CenteredPrompt>
     )
   }
 
@@ -108,25 +120,11 @@ export function WalletRouteGateShell ({ children, errorTitle, loadingMessage }) 
 
   if (me?.privates?.showPassphrase && !justUnlocked) {
     return (
-      <WalletCenteredPromptShell>
+      <CenteredPrompt>
         <WalletPassphraseSetup />
-      </WalletCenteredPromptShell>
+      </CenteredPrompt>
     )
   }
 
   return children
-}
-
-export const WalletRouteGate = WalletRouteGateShell
-
-export function WalletKeyStorageUnavailableShell () {
-  const insecureContext = typeof window !== 'undefined' && window.isSecureContext === false
-  return (
-    <WalletErrorShell
-      title='wallets unavailable'
-      message={insecureContext
-        ? 'wallets require a secure (HTTPS) connection on this device'
-        : 'this device does not support storage of cryptographic keys via IndexedDB'}
-    />
-  )
 }
