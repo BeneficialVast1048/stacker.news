@@ -8,6 +8,7 @@ import Qr, { QrSkeleton } from '@/components/qr'
 import PayInError from '../error'
 import { msatsToSats, numWithUnits } from '@/lib/format'
 import { PayInStatus } from '../status'
+import { bolt11QrTransform } from '@/lib/bolt11'
 
 export default function useQrPayIn () {
   const payInHelper = usePayInHelper()
@@ -84,7 +85,7 @@ function QrPayIn ({
       <PayInError error={walletError} />
       <Qr
         value={bolt11}
-        qrTransform={value => 'lightning:' + value.toUpperCase()}
+        qrTransform={bolt11QrTransform}
         description={numWithUnits(msatsToSats(payIn.payerPrivates.payInBolt11.msatsRequested), { abbreviate: false })}
       />
       <div className='d-flex justify-content-center'>
