@@ -1,5 +1,7 @@
 import { snFetch } from '@/lib/fetch'
+import { msatsToSats } from '@/lib/format'
 import { assertContentTypeJson } from '@/lib/url'
+import { satsBalance } from '@/wallets/lib/util'
 
 export const name = 'LNBITS'
 
@@ -16,6 +18,11 @@ export async function sendPayment (bolt11, { url, apiKey }, { signal }) {
 
 export async function testSendPayment ({ url, apiKey }, { signal }) {
   await getWallet({ url, apiKey }, { signal })
+}
+
+export async function getBalance ({ url, apiKey }, { signal } = {}) {
+  const wallet = await getWallet({ url, apiKey }, { signal })
+  return satsBalance(msatsToSats(wallet.balance))
 }
 
 async function getWallet ({ url, apiKey }, { signal }) {

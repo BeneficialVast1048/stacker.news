@@ -1,5 +1,6 @@
-import { supportedMethods, nwcTryRun } from '@/wallets/lib/protocols/nwc'
+import { getBalance as getNwcBalance, supportedMethods, nwcTryRun } from '@/wallets/lib/protocols/nwc'
 import { WalletPermissionsError } from '@/wallets/client/errors'
+import { satsBalance } from '@/wallets/lib/util'
 
 export const name = 'NWC'
 
@@ -13,4 +14,9 @@ export async function testSendPayment ({ url }, { signal }) {
   if (!supported.includes('pay_invoice')) {
     throw new WalletPermissionsError('credentials do not allow spending')
   }
+}
+
+export async function getBalance ({ url }, { signal } = {}) {
+  const balance = await getNwcBalance(url, { signal })
+  return satsBalance(balance)
 }

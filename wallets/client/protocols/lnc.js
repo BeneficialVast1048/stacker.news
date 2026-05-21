@@ -1,4 +1,6 @@
 import { Mutex } from 'async-mutex'
+import { msatsToSats } from '@/lib/format'
+import { satsBalance } from '@/wallets/lib/util'
 
 export const name = 'LNC'
 
@@ -21,6 +23,14 @@ export async function testSendPayment (credentials, { logger }) {
   await validateNarrowPerms(lnc)
   logger?.info('permissions ok')
   return lnc.credentials.credentials
+}
+
+export async function getBalance (credentials, { logger } = {}) {
+  return await mutex.runExclusive(async () => {
+    const lnc = await getLNC(credentials, { logger })
+    const balance = await lnc.lnd.lightning.channelBalance()
+    return satsBalance(lndAmountToSats(balance.localBalance ?? balance.local_balance ?? balance.balance))
+  })
 }
 
 async function disconnectLNC (lnc, { logger } = {}) {
@@ -168,4 +178,16 @@ class LncCredentialStore {
   clear () {
     this.credentials = {}
   }
+}
+
+function lndAmountToSats (amount) {
+  if (amount?.sat != null) return lndAmountToSats(amount.sat)
+  if (amount?.msat != null) {
+    try {
+      return msatsToSats(amount.msat)
+    } catch {
+      return null
+    }
+  }
+  return amount
 }
